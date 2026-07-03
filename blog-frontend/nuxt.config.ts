@@ -19,9 +19,11 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      // Default empty = relative URLs (production/Docker)
-      // Local dev: override via .env with NUXT_PUBLIC_API_BASE=http://localhost:8080
-      apiBase: '',
+      // Default to localhost:8080 for local development
+      // Docker builds: ENV NUXT_PUBLIC_API_BASE="" → empty → relative URLs via nginx proxy
+      apiBase: process.env.NUXT_PUBLIC_API_BASE !== undefined
+        ? process.env.NUXT_PUBLIC_API_BASE
+        : 'http://localhost:8080',
     },
   },
 
