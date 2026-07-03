@@ -31,13 +31,26 @@ vibecoding1/
 
 ## 快速启动
 
-### 前置条件
+### 方式一：Docker Compose（推荐，一键启动全部服务）
+
+```bash
+docker compose up -d
+# → http://localhost（80 端口，Nginx 统一入口）
+```
+
+包含 5 个容器：MySQL、Redis、Backend、Frontend、Nginx。Nginx 自动反代：
+- `/` → 前端 `:3000`
+- `/api/` + `/uploads/` → 后端 `:8080`
+
+### 方式二：本地开发启动
+
+#### 前置条件
 - Java 17, Maven
 - Node.js 18+, npm
 - MySQL（需创建 `blogsystem` 数据库）
 - Redis（需运行在 `localhost:6379`，热榜/缓存/去重依赖）
 
-### 后端（blog-backend）
+#### 后端（blog-backend）
 
 ```bash
 cd blog-backend
@@ -49,16 +62,28 @@ mvn spring-boot:run
 
 配置见 `blog-backend/src/main/resources/application.yml`（默认 MySQL root/123456，Redis localhost:6379）。
 
-### 前端（blog-frontend）
+#### 前端（blog-frontend）
+
+前端已改为**生产模式运行**（无热加载 HMR）：
 
 ```bash
 cd blog-frontend
-npm install
-npm run dev
+npm install              # 首次
+npm run build            # 构建 → .output/
+node .output/server/index.mjs
 # → http://localhost:3000
 ```
 
-前端通过 `nuxt.config.ts` 中 `runtimeConfig.public.apiBase` 直连后端 `http://localhost:8080`。
+- `nuxt.config.ts` 中 `runtimeConfig.public.apiBase` 默认 `http://localhost:8080`（本地直连后端）
+- Docker 构建时通过 `ENV NUXT_PUBLIC_API_BASE=""` 覆盖为空，走 Nginx 反代
+- 如需热加载开发模式：`npm run dev`
+
+### 访问地址
+
+| 启动方式 | 访问地址 | 说明 |
+|---------|---------|------|
+| Docker Compose | `http://localhost` | Nginx 80 端口统一入口 |
+| 本地直接启动 | `http://localhost:3000` | 前端直连后端 8080 |
 
 ## 技术选型
 
