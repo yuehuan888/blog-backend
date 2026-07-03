@@ -19,10 +19,10 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      // Default to localhost:8080 for local dev.
-      // Docker builds override via ENV NUXT_PUBLIC_API_BASE="" → relative URLs via nginx proxy.
-      // Nuxt natively reads env vars at build time to override runtimeConfig defaults.
-      apiBase: 'http://localhost:8080',
+      // Docker: ENV NUXT_PUBLIC_API_BASE="" → empty → relative URLs via nginx proxy
+      // Local (no env var): defaults to http://localhost:8080
+      // ?? treats empty string as valid (unlike || which would fall through)
+      apiBase: process.env.NUXT_PUBLIC_API_BASE ?? 'http://localhost:8080',
     },
   },
 
