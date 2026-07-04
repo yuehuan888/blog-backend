@@ -39,6 +39,7 @@ public class UserController {
         dto.setUsername(user.getUsername());
         dto.setNickname(user.getNickname() != null ? user.getNickname() : user.getUsername());
         dto.setAvatar(user.getAvatar());
+        dto.setPhone(user.getPhone());
         dto.setRole(user.getRole());
         dto.setFollowerCount(followMapper.countFollowers(id));
         dto.setFollowingCount(followMapper.countFollowing(id));

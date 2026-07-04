@@ -12,4 +12,6 @@ public class LoginRequest {
     private String avatar;
 
     private String password;
+
+    private String phone;
 }

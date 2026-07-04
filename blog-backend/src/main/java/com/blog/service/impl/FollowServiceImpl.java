@@ -100,6 +100,7 @@ public class FollowServiceImpl implements FollowService {
         dto.setUsername(user.getUsername());
         dto.setNickname(user.getNickname());
         dto.setAvatar(user.getAvatar());
+        dto.setPhone(user.getPhone());
         dto.setRole(user.getRole());
         dto.setFollowerCount(followMapper.countFollowers(user.getId()));
         dto.setFollowingCount(followMapper.countFollowing(user.getId()));

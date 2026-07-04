@@ -12,6 +12,7 @@ public class UserDTO {
     private String username;
     private String nickname;
     private String avatar;
+    private String phone;
     private String role;
     private int followerCount;
     private int followingCount;

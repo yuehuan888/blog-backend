@@ -16,7 +16,7 @@ public class AuthController {
 
     @PostMapping("/register")
     public Result<LoginResponse> register(@RequestBody LoginRequest request) {
-        return Result.ok(userService.register(request.getUsername(), request.getPassword(), request.getNickname(), request.getAvatar()));
+        return Result.ok(userService.register(request.getUsername(), request.getPassword(), request.getNickname(), request.getAvatar(), request.getPhone()));
     }
 
     @PostMapping("/login")

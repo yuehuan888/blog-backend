@@ -17,5 +17,7 @@ public class LoginResponse {
 
     private String avatar;
 
+    private String phone;
+
     private String role;
 }

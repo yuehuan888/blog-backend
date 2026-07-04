@@ -23,10 +23,14 @@ public class JwtUtil {
     }
 
     public String generateToken(Long userId, String username, String role) {
-        return generateToken(userId, username, role, null, null);
+        return generateToken(userId, username, role, null, null, null);
     }
 
     public String generateToken(Long userId, String username, String role, String nickname, String avatar) {
+        return generateToken(userId, username, role, nickname, avatar, null);
+    }
+
+    public String generateToken(Long userId, String username, String role, String nickname, String avatar, String phone) {
         Date now = new Date();
         var builder = Jwts.builder()
                 .subject(userId.toString())
@@ -36,6 +40,7 @@ public class JwtUtil {
                 .expiration(new Date(now.getTime() + expiration));
         if (nickname != null) builder.claim("nickname", nickname);
         if (avatar != null) builder.claim("avatar", avatar);
+        if (phone != null) builder.claim("phone", phone);
         return builder.signWith(key).compact();
     }
 

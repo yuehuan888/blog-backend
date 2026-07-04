@@ -6,6 +6,9 @@ import { $fetch } from 'ofetch'
 const ERROR_ZH: Record<string, string> = {
   'Invalid username or password': '用户名或密码错误',
   'Username already exists': '用户名已存在',
+  'Phone already exists': '手机号已被注册',
+  '手机号不能为空': '手机号不能为空',
+  '手机号格式不正确': '手机号格式不正确',
   'Article not found': '文章不存在',
   'Authentication required': '需要登录',
   'Only the article author or admin can delete': '只有文章作者或管理员可以删除',

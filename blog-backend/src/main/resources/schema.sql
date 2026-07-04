@@ -96,9 +96,11 @@ CREATE TABLE IF NOT EXISTS user (
     nickname    VARCHAR(50),
     avatar      VARCHAR(500),
     password    VARCHAR(255) NOT NULL,
+    phone       VARCHAR(20),
     role        VARCHAR(20)  NOT NULL DEFAULT 'user',
     created_at  DATETIME     NOT NULL,
-    UNIQUE KEY uk_username (username)
+    UNIQUE KEY uk_username (username),
+    UNIQUE KEY uk_phone (phone)
 );
 
 CREATE TABLE IF NOT EXISTS user_follow (

@@ -24,6 +24,7 @@ export interface User {
   username: string
   nickname: string
   avatar: string
+  phone: string
   password?: string
   role: 'admin' | 'user'
   createdAt: string
@@ -86,6 +87,7 @@ export interface LoginResponse {
   username: string
   nickname: string
   avatar: string
+  phone: string
   role: string
 }
 
@@ -94,6 +96,7 @@ export interface LoginRequest {
   password: string
   nickname?: string
   avatar?: string
+  phone?: string
 }
 
 export interface ArticleQueryParams {

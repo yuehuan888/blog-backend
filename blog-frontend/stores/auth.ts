@@ -7,6 +7,7 @@ interface AuthUser {
   username: string
   nickname: string
   avatar: string
+  phone: string
   role: string
 }
 
@@ -74,6 +75,7 @@ export const useAuthStore = defineStore('auth', () => {
       username: res.username,
       nickname: res.nickname,
       avatar: res.avatar,
+      phone: res.phone || '',
       role: res.role,
     })
     return res
@@ -86,6 +88,7 @@ export const useAuthStore = defineStore('auth', () => {
       username: res.username,
       nickname: res.nickname,
       avatar: res.avatar,
+      phone: res.phone || '',
       role: res.role,
     })
     return res

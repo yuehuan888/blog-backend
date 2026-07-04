@@ -5,6 +5,9 @@
         <NFormItem label="用户名" path="username">
           <NInput v-model:value="form.username" placeholder="请输入用户名" size="large" />
         </NFormItem>
+        <NFormItem label="手机号" path="phone">
+          <NInput v-model:value="form.phone" placeholder="请输入手机号" size="large" maxlength="11" />
+        </NFormItem>
         <NFormItem label="昵称" path="nickname">
           <NInput v-model:value="form.nickname" placeholder="给自己起个昵称（选填，默认用户名为昵称）" size="large" />
         </NFormItem>
@@ -93,6 +96,7 @@ const avatarPreview = ref('')
 const avatarUrl = ref('')
 const form = reactive({
   username: '',
+  phone: '',
   nickname: '',
   password: '',
   confirmPassword: '',
@@ -139,11 +143,20 @@ function validateConfirmPassword(_rule: any, value: string) {
   return true
 }
 
+function validatePhone(_rule: any, value: string) {
+  if (!value) return new Error('请输入手机号')
+  if (!/^1[3-9]\d{9}$/.test(value)) return new Error('请输入正确的手机号')
+  return true
+}
+
 const rules: FormRules = {
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
     { min: 2, message: '用户名至少2个字符', trigger: 'blur' },
     { max: 20, message: '用户名最多20个字符', trigger: 'blur' },
+  ],
+  phone: [
+    { required: true, validator: validatePhone, trigger: 'blur' },
   ],
   password: [
     { required: true, message: '请设置密码', trigger: 'blur' },
@@ -169,6 +182,7 @@ async function handleRegister() {
       password: form.password,
       nickname: form.nickname || undefined,
       avatar: avatarUrl.value || undefined,
+      phone: form.phone,
     })
     message.success('注册成功！欢迎加入 GreenRead')
     router.push('/')
