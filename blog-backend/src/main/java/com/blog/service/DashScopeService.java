@@ -39,6 +39,10 @@ public class DashScopeService {
             "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions";
     private static final String DASHSCOPE_FILES_URL =
             "https://dashscope.aliyuncs.com/api/v1/files";
+    private static final String DASHSCOPE_FILE_URL_PREFIX =
+            "https://dashscope.aliyuncs.com/api/v1/files/";
+    private static final String DASHSCOPE_MULTIMODAL_URL =
+            "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation";
 
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
@@ -101,13 +105,14 @@ public class DashScopeService {
             return videoUrl;
         }
 
-        // Local file: upload to DashScope Files and get fileid:// reference
+        // Local file: upload to DashScope Files and get downloadable URL
         Path localPath = resolveLocalPath(videoUrl);
         if (localPath != null && Files.exists(localPath)) {
             try {
-                String fileId = uploadToDashScopeFiles(localPath);
-                if (fileId != null) {
-                    return "fileid://" + fileId;
+                String fileUrl = uploadToDashScopeFiles(localPath);
+                if (fileUrl != null) {
+                    log.info("DashScope file URL: {}", fileUrl);
+                    return fileUrl;
                 }
             } catch (Exception e) {
                 log.warn("Failed to upload video to DashScope Files: {}", e.getMessage());
@@ -137,7 +142,9 @@ public class DashScopeService {
 
     /**
      * Upload a video file to DashScope's file service.
-     * @return file_id on success, null on failure
+     * First tries to get download URL from upload response,
+     * then falls back to file detail API.
+     * @return downloadable file URL, or null on failure
      */
     private String uploadToDashScopeFiles(Path filePath) {
         try {
@@ -168,15 +175,30 @@ public class DashScopeService {
             if (response.statusCode() == 200) {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> result = objectMapper.readValue(response.body(), Map.class);
+                log.debug("DashScope Files upload response: {}", response.body().substring(0, Math.min(500, response.body().length())));
                 @SuppressWarnings("unchecked")
                 Map<String, Object> data = (Map<String, Object>) result.get("data");
                 if (data != null) {
                     @SuppressWarnings("unchecked")
                     List<Map<String, String>> files = (List<Map<String, String>>) data.get("uploaded_files");
                     if (files != null && !files.isEmpty()) {
-                        String fileId = files.get(0).get("file_id");
+                        Map<String, String> fileInfo = files.get(0);
+                        String fileId = fileInfo.get("file_id");
                         log.info("Video uploaded to DashScope: file_id={}", fileId);
-                        return fileId;
+
+                        // Try to get a usable URL:
+                        // 1. Direct url field from upload response
+                        String url = fileInfo.get("url");
+                        if (url != null && !url.isBlank()) {
+                            log.info("Got file URL from upload response: {}", url);
+                            return url;
+                        }
+                        // 2. Query file detail API for download URL
+                        url = getFileDownloadUrl(fileId);
+                        if (url != null) return url;
+                        // 3. Fallback: use fileid:// (for native multimodal API)
+                        log.info("Falling back to fileid://{}", fileId);
+                        return "fileid://" + fileId;
                     }
                 }
             } else {
@@ -191,13 +213,126 @@ public class DashScopeService {
         }
     }
 
+    /**
+     * Query DashScope file detail to get a downloadable URL.
+     */
+    private String getFileDownloadUrl(String fileId) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(DASHSCOPE_FILE_URL_PREFIX + fileId))
+                    .header("Authorization", "Bearer " + apiKey)
+                    .timeout(Duration.ofSeconds(10))
+                    .GET()
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> result = objectMapper.readValue(response.body(), Map.class);
+                @SuppressWarnings("unchecked")
+                Map<String, Object> data = (Map<String, Object>) result.get("data");
+                if (data != null) {
+                    String url = (String) data.get("url");
+                    if (url != null && !url.isBlank()) {
+                        log.info("Got file URL from detail API: {}", url);
+                        return url;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Failed to get file download URL for {}", fileId, e);
+        }
+        return null;
+    }
+
     // ====== Video understanding via OpenAI-compatible API ======
 
     /**
      * Call the video-capable multimodal model.
-     * Uses the OpenAI-compatible endpoints with qwen3.7-plus (supports Video Understanding).
+     * For real HTTP URLs: uses OpenAI-compatible endpoint (qwen3.7-plus).
+     * For fileid:// references: uses native DashScope multimodal API.
      */
     private String callVideoUnderstanding(String videoRef, String title, String description, String category) {
+        if (videoRef.startsWith("fileid://")) {
+            return callNativeMultimodal(videoRef, title, description, category);
+        }
+        return callOpenAiCompatible(videoRef, title, description, category);
+    }
+
+    /** DashScope native multimodal API — supports fileid:// references. */
+    private String callNativeMultimodal(String fileRef, String title, String description, String category) {
+        try {
+            String prompt = buildVideoPrompt(title, description, category);
+            String fileId = fileRef.substring("fileid://".length());
+
+            Map<String, Object> input = new java.util.LinkedHashMap<>();
+            input.put("messages", List.of(
+                    Map.of("role", "user", "content", List.of(
+                            Map.of("file", fileId),
+                            Map.of("text", prompt)
+                    ))
+            ));
+
+            Map<String, Object> requestBody = new java.util.LinkedHashMap<>();
+            requestBody.put("model", "qwen-vl-max");
+            requestBody.put("input", input);
+
+            String json = objectMapper.writeValueAsString(requestBody);
+            log.debug("Native multimodal request ({} chars)", json.length());
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(DASHSCOPE_MULTIMODAL_URL))
+                    .header("Authorization", "Bearer " + apiKey)
+                    .header("Content-Type", "application/json")
+                    .timeout(Duration.ofSeconds(180))
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> result = objectMapper.readValue(response.body(), Map.class);
+                return extractNativeContent(result);
+            } else {
+                log.warn("Native multimodal API returned {}: {}", response.statusCode(),
+                        response.body().substring(0, Math.min(300, response.body().length())));
+                return null;
+            }
+        } catch (Exception e) {
+            log.error("Native multimodal API call failed", e);
+            return null;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private String extractNativeContent(Map<String, Object> result) {
+        try {
+            Map<String, Object> output = (Map<String, Object>) result.get("output");
+            if (output == null) return null;
+            List<Map<String, Object>> choices = (List<Map<String, Object>>) output.get("choices");
+            if (choices == null || choices.isEmpty()) return null;
+            Map<String, Object> message = (Map<String, Object>) choices.get(0).get("message");
+            if (message == null) return null;
+            String content = (String) message.get("content");
+            // content may be a list of parts
+            if (content == null) {
+                List<Map<String, Object>> contentList = (List<Map<String, Object>>) message.get("content");
+                if (contentList != null) {
+                    for (Map<String, Object> part : contentList) {
+                        String text = (String) part.get("text");
+                        if (text != null) return text.trim();
+                    }
+                }
+            }
+            return content != null ? content.trim() : null;
+        } catch (Exception e) {
+            log.warn("Failed to parse native multimodal response", e);
+            return null;
+        }
+    }
+
+    /** OpenAI-compatible endpoint — works with real HTTP URLs. */
+    private String callOpenAiCompatible(String videoRef, String title, String description, String category) {
         try {
             String prompt = buildVideoPrompt(title, description, category);
 
