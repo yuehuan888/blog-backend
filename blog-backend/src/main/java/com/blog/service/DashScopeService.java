@@ -378,21 +378,32 @@ public class DashScopeService {
 
     private String buildVideoPrompt(String title, String description, String category) {
         StringBuilder sb = new StringBuilder();
-        sb.append("请仔细观看这个视频，然后完成以下任务：\n\n");
-        sb.append("1. 用100-200字总结视频的核心内容\n");
-        sb.append("2. 提取3-5个关键词标签\n\n");
+        sb.append("你是一位资深视频内容编辑，请仔细观看并分析这个视频，生成一篇高质量的内容摘要。\n\n");
+        sb.append("## 要求\n\n");
+        sb.append("### 摘要（300-500字）\n");
+        sb.append("- 开头用一句话概括视频的核心主题和价值\n");
+        sb.append("- 分段描述视频的主要内容和关键亮点，按时间线或逻辑顺序组织\n");
+        sb.append("- 分析视频的风格特点（如：教程类、Vlog、纪录片、解说、混剪等）\n");
+        sb.append("- 指出视频的独特之处或最吸引人的部分\n");
+        sb.append("- 结尾总结视频适合什么样的观众，能带来什么收获\n");
+        sb.append("- 语气生动自然，像在跟朋友推荐这个视频，但保持专业\n\n");
+        sb.append("### 标签（5-8个）\n");
+        sb.append("- 从具体到抽象排列，兼顾内容标签和风格标签\n");
+        sb.append("- 优先使用中文标签\n\n");
         if (title != null && !title.isBlank()) {
-            sb.append("参考——视频标题：").append(title).append("\n");
+            sb.append("## 参考信息\n");
+            sb.append("- 视频标题：").append(title).append("\n");
         }
         if (category != null && !category.isBlank()) {
-            sb.append("分类：").append(category).append("\n");
+            sb.append("- 分类：").append(category).append("\n");
         }
         if (description != null && !description.isBlank()) {
-            sb.append("上传者描述：").append(description).append("\n");
+            sb.append("- 上传者描述：").append(description).append("\n");
         }
-        sb.append("\n请按以下格式回复：\n");
-        sb.append("摘要：<内容>\n");
-        sb.append("标签：<标签1, 标签2, 标签3>");
+        sb.append("\n## 输出格式\n");
+        sb.append("摘要：<300-500字的高质量摘要>\n");
+        sb.append("标签：<标签1, 标签2, 标签3, ...>\n\n");
+        sb.append("注意：摘要不要重复标题信息，要基于视频实际画面内容来写，不要仅根据标题猜测。");
         return sb.toString();
     }
 
@@ -439,8 +450,10 @@ public class DashScopeService {
 
     private String buildTextPrompt(String title, String description, String category) {
         StringBuilder sb = new StringBuilder();
-        sb.append("你是一个视频内容编辑。请根据以下视频信息，生成一段吸引人的视频摘要（100-200字），");
-        sb.append("并提取3-5个关键词标签。用中文回复。\n\n");
+        sb.append("你是一位资深视频内容编辑。请根据以下视频信息，生成一篇吸引人的视频摘要（300-500字），");
+        sb.append("并提取5-8个关键词标签。用中文回复。\n\n");
+        sb.append("摘要要求：开头一句话概括主题，中间分段按逻辑描述可能的内容亮点，");
+        sb.append("分析风格特点，结尾总结适合的观众群体。语气生动自然。\n\n");
         sb.append("视频标题：").append(title != null ? title : "未命名").append("\n");
         if (category != null && !category.isBlank()) {
             sb.append("分类：").append(category).append("\n");
@@ -449,8 +462,8 @@ public class DashScopeService {
             sb.append("描述：").append(description).append("\n");
         }
         sb.append("\n请按以下格式回复：\n");
-        sb.append("摘要：<内容>\n");
-        sb.append("标签：<标签1, 标签2, 标签3>");
+        sb.append("摘要：<300-500字的内容摘要>\n");
+        sb.append("标签：<标签1, 标签2, 标签3, ...>");
         return sb.toString();
     }
 
