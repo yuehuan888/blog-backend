@@ -53,7 +53,7 @@ services:
       SPRING_DATA_REDIS_PORT: 6379
       APP_UPLOAD_DIR: /app/uploads
       APP_JWT_SECRET: ${JWT_SECRET:-change-me-to-a-random-64-char-string}
-      APP_AI_DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-sk-your-key-here}
+      APP_AI_DASHSCOPE_API_KEY: sk-ws-H.RXYDYLI.G5WR.MEUCIDhyLpLsvk4XeTn5JyimzwjsuN9CbGQ2PVLFAxRUGn0DAiEAkGx8ZioRL6bAWo_IRzFeu5Jhq7XLQgDV9sUZjYkb5k4
     volumes:
       - uploads_data:/app/uploads
 
